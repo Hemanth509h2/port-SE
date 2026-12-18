@@ -660,3 +660,68 @@
 @media (prefers-reduced-motion: reduce) {
   .x-js main > .x-sec:not(.x-s-hero) > :is(.x-wrap, .x-truss, .x-ring-stage) { transform: none; opacity: 1; }
 }
+
+/* ================================================================
+   Section openers (Cine in Site3D.jsx, cine.js). A tall wrapper with
+   a sticky, screen-sized stage; cine.js writes --p (0 → 1 across the
+   pinned scroll). The section's content starts 100vh before the
+   wrapper ends, so it scrolls up under the stage and the iris opens
+   onto it.
+   ================================================================ */
+.x-sec.has-cine { padding-top: 0 !important; }
+.x-cine { position: relative; height: 0; }
+.x-cine-stage { display: none; }
+.x-cine.is-live { height: 220vh; margin-bottom: calc(-100vh + var(--after)); }
+.x-cine.is-live .x-cine-stage {
+  --o: clamp(0, calc((var(--p, 0) - .62) / .36), 1); /* iris opening, 0 → 1 */
+  display: block; position: sticky; top: 0; height: 100vh; overflow: hidden; z-index: 3; pointer-events: none;
+  color: #f2f0eb;
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 40%, rgba(0,0,0,.5)),
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--dark);
+  -webkit-mask: radial-gradient(circle at 50% 55%, transparent calc(var(--o) * 95vmax), #000 calc(var(--o) * 95vmax + 1px));
+  mask: radial-gradient(circle at 50% 55%, transparent calc(var(--o) * 95vmax), #000 calc(var(--o) * 95vmax + 1px));
+}
+.x-cine-gl { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+/* the opener replaces the section's own top-edge sweep and sheet number */
+.x-sec.has-cine:has(> .x-cine.is-live)::before, .x-sec.has-cine:has(> .x-cine.is-live)::after { display: none; }
+/* section anchors sit after the opener (Sec in Site3D.jsx), below the sticky header */
+.x-anchor { display: block; height: 0; scroll-margin-top: 84px; }
+.x-cine { overflow-anchor: none; }
+
+.x-cine-sheet { position: absolute; inset: 84px clamp(12px, 2vw, 24px) clamp(12px, 2vw, 24px); border: 1px solid rgba(255,255,255,.12); }
+.x-cine-c, .x-cine-count span, .x-cine-ticks, .x-cine-hint {
+  font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+}
+.x-cine-c { position: absolute; top: 14px; color: rgba(255,255,255,.5); }
+.x-cine-c.x-tl { left: 16px; color: var(--primary); }
+.x-cine-c.x-tr { right: 16px; }
+.x-cine-num::before { content: 'SHEET ' counter(x-sheet, decimal-leading-zero); }
+.x-cine-ticks { position: absolute; left: 0; right: 0; top: -8px; display: flex; justify-content: space-around; color: rgba(255,255,255,.3); font-size: 10px; }
+.x-cine-ticks span { background: var(--dark); padding: 0 8px; }
+
+.x-cine-block {
+  position: absolute; left: clamp(28px, 4vw, 56px); right: clamp(28px, 4vw, 56px); bottom: clamp(30px, 4.5vw, 60px);
+  display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 16px 32px;
+  opacity: calc(1 - var(--o) * 2.5);
+}
+.x-cine-title { overflow: hidden; font-family: var(--font-h); font-weight: 700; font-size: clamp(36px, 6.4vw, 100px); line-height: .98; letter-spacing: -0.045em; max-width: 16ch; padding-bottom: .06em; }
+.x-cine-title > span { display: block; transform: translateY(calc(max(0, 1 - var(--p, 0) * 9) * 108%)); }
+.x-cine-title .accent { color: var(--primary); }
+.x-cine-count { text-align: right; }
+.x-cine-count b { display: block; font-family: var(--mono); font-weight: 500; font-size: clamp(32px, 4.6vw, 60px); line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
+.x-cine-count span { color: rgba(255,255,255,.55); }
+.x-cine-bar { grid-column: 1 / -1; height: 1px; background: rgba(255,255,255,.14); }
+.x-cine-bar i { display: block; height: 100%; background: var(--primary); transform-origin: 0 50%; transform: scaleX(min(1, calc(var(--p, 0) * 2))); }
+.x-cine-hint { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); color: rgba(255,255,255,.4); opacity: calc(1 - var(--p, 0) * 12); white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .x-cine-c.x-tr, .x-cine-ticks { display: none; }
+  .x-cine-block { grid-template-columns: 1fr; }
+  .x-cine-count { text-align: left; }
+}
+
+/* floating buttons step aside while a section opener fills the screen (cine.js sets .x-cine-on) */
+.x-cine-on .x-site .x-fcta, .x-cine-on .x-site .x-wa { opacity: 0 !important; pointer-events: none !important; transition: opacity .3s; }

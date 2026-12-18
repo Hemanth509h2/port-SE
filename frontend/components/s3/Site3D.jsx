@@ -88,11 +88,64 @@ function Tilt({ as: Tag = 'div', className, children, max = 7, ...rest }) {
   );
 }
 
+/* Section openers (cine.js): every section except the hero opens with its own scroll-driven version of the
+   entry animation — its structure assembles full screen, the camera flies in, an iris opens onto the content. */
+const CINE = { intro: 'canopy', features: 'pyramid', services: 'vault', applications: 'octagon', stats: 'truss', projects: 'carport', process: 'peb', gallery: 'ribdome', cta: 'geodome', contact: 'survey', textImage: 'spaceframe', richText: 'spaceframe' };
+const CINE_NAMES = { canopy: 'Entrance canopy', pyramid: 'Pyramid skylight', vault: 'Covered walkway', octagon: 'Octagonal skylight', truss: 'Pratt truss', carport: 'Cantilever car porch', peb: 'Pre-engineered shed', ribdome: 'Ribbed dome', geodome: 'Geodesic dome', survey: 'Site survey', spaceframe: 'Space frame' };
+
+function Cine({ s, model, pad }) {
+  const wrap = useRef(null);
+  const stage = useRef(null);
+  const accent = useContext(AccentCtx);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const c = document.createElement('canvas');
+      if (!(c.getContext('webgl2') || c.getContext('webgl'))) return;
+    } catch { return; }
+    wrap.current?.closest('.x-sec')?.classList.add('x-cine-wait', 'x-cine-hold'); // hold the section until the iris opens
+    setLive(true);
+  }, []);
+  useEffect(() => {
+    if (!live) return;
+    let off = () => {};
+    let dead = false;
+    import('./cine').then((m) => { if (!dead && stage.current) off = m.mountCine(stage.current, wrap.current, { model, accent }); });
+    return () => { dead = true; off(); };
+  }, [live, model, accent]);
+  const title = s.title || s.label || s.formTitle || '';
+  return (
+    <div ref={wrap} className={cx('x-cine', live && 'is-live')} style={{ '--after': pad || 'clamp(84px, 11vw, 140px)' }} aria-hidden="true">
+      <div ref={stage} className="x-cine-stage">
+        <div className="x-cine-sheet">
+          <span className="x-cine-c x-tl"><span className="x-cine-num" />{s.label ? ` · ${stripTags(s.label)}` : ''}</span>
+          <span className="x-cine-c x-tr">{CINE_NAMES[model]} · assembly</span>
+          <div className="x-cine-ticks">{['A', 'B', 'C', 'D', 'E', 'F'].map((c) => <span key={c}>{c}</span>)}</div>
+        </div>
+        <div className="x-cine-block">
+          <div className="x-cine-title"><span dangerouslySetInnerHTML={{ __html: title }} /></div>
+          <div className="x-cine-count">
+            <b data-cine-count>000</b>
+            <span>Assembling · {CINE_NAMES[model]}</span>
+          </div>
+          <div className="x-cine-bar"><i /></div>
+          <span className="x-cine-hint">Scroll to build ↓</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Sec({ s, p, className, dark, children }) {
   if (s.hidden) return null;
-  const style = { background: s.bg || undefined, color: s.fg || undefined, paddingTop: PAD[s.pad], paddingBottom: PAD[s.pad] };
+  const cine = CINE[s.type];
+  const style = { background: s.bg || undefined, color: s.fg || undefined, paddingTop: cine ? undefined : PAD[s.pad], paddingBottom: PAD[s.pad] };
   return (
-    <section id={s.anchor || undefined} className={cx('x-sec', `x-s-${s.type}`, dark && 'x-dark', className)} style={style}>
+    <section className={cx('x-sec', `x-s-${s.type}`, dark && 'x-dark', cine && 'has-cine', className)} style={style}>
+      {cine && <Cine s={s} model={cine} pad={PAD[s.pad]} />}
+      {/* the anchor sits after the opener, so links like #contact land on the content */}
+      {s.anchor && <span id={s.anchor} className="x-anchor" />}
       {children}
       <Floats p={`${p}.floats`} items={s.floats} />
     </section>
@@ -968,13 +1021,33 @@ export default function Site3D({ global: g, page }) {
       const o = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), o.unobserve(e.target))), { rootMargin: margin });
       return o;
     };
-    const io = once('0px 0px -8% 0px');
+    // Elements under a section opener (.x-cine-hold) wait for its iris; cine.js fires x-cine-open then.
+    const reveal = (n) => { n.classList.add('in'); io.unobserve(n); };
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting && !e.target.closest('.x-cine-hold')) reveal(e.target);
+    }), { rootMargin: '0px 0px -8% 0px' });
     el.querySelectorAll('.x-rv, .x-io').forEach((n) => io.observe(n));
+    const onOpen = (e) => {
+      const vh = window.innerHeight;
+      e.target.querySelectorAll('.x-rv:not(.in), .x-io:not(.in)').forEach((n) => {
+        const r = n.getBoundingClientRect();
+        if (r.top < vh * 0.92) reveal(n); // in view, or already scrolled past
+      });
+    };
+    el.addEventListener('x-cine-open', onOpen);
+    // Openers add height after hydration: if the page was opened at an anchor (#contact), go there again,
+    // landing on the content past the opener.
+    let hashTimer = 0;
+    if (location.hash.length > 1) {
+      const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (t) hashTimer = setTimeout(() => t.scrollIntoView({ behavior: 'instant' }), 300);
+    }
     const secIo = once('0px 0px -18% 0px');
     el.querySelectorAll('.x-sec').forEach((n) => secIo.observe(n));
 
     const sp = [...el.querySelectorAll('.x-sp')];
     const secs = [...el.querySelectorAll('main > .x-sec:not(.x-s-hero)')];
+    let pending = [...el.querySelectorAll('.x-rv, .x-io')];
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -984,6 +1057,11 @@ export default function Site3D({ global: g, page }) {
         if (r.bottom < -200 || r.top > vh + 200) continue;
         const v = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
         n.style.setProperty('--p', v.toFixed(3));
+      }
+      // Fallback for fast flicks the observer can miss: reveal anything in view or already passed.
+      pending = pending.filter((n) => !n.classList.contains('in'));
+      for (const n of pending) {
+        if (n.getBoundingClientRect().top < vh * 0.92 && !n.closest('.x-cine-hold')) reveal(n);
       }
       // Sections in 3D space: --in goes 1 → 0 as a section comes up from depth, --out 0 → 1 as it tips away.
       for (const n of secs) {
@@ -1001,7 +1079,7 @@ export default function Site3D({ global: g, page }) {
     update();
     window.addEventListener('scroll', on, { passive: true });
     window.addEventListener('resize', on);
-    return () => { io.disconnect(); secIo.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
+    return () => { clearTimeout(hashTimer); io.disconnect(); secIo.disconnect(); el.removeEventListener('x-cine-open', onOpen); cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
   }, [page]);
 
   // Page transitions: links to another page on this site drop a curtain first, then navigate; the next

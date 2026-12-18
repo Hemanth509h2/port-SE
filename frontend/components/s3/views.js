@@ -55,6 +55,7 @@ function manager() {
     let busy = false;
     for (const v of views) {
       if (!v.visible) continue;
+      if (v.el.closest('.x-cine-wait')) { v.t0 = null; continue; } // under a section opener (cine.js)
       const r = v.el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > H || r.width < 2 || r.height < 2) continue;
       busy = true;
@@ -445,6 +446,55 @@ const MODELS = {
     return { cam: V(0, 3.2, 10), look: V(0, 0.9, 0), base: 0, spin: 0.12 };
   },
 
+  // Pratt truss on two columns (numbers band).
+  truss(k) {
+    const P = 8;
+    const L = 0.9;
+    const H = 0.9;
+    const len = P * L;
+    const x0 = -len / 2;
+    const y0 = 2;
+    for (const x of [x0, -x0]) {
+      k.block(0.45, 0.2, 0.45, V(x, 0.1, 0), x < 0 ? 0 : 0.3);
+      k.member(V(x, 0.2, 0), V(x, y0, 0), 0.08, x < 0 ? 0.6 : 0.9, k.mats.steel, false);
+    }
+    for (let i = 0; i < P; i++) {
+      const a = x0 + i * L;
+      const b = a + L;
+      const o = 1.4 + i * 0.28;
+      k.member(V(a, y0, 0), V(b, y0, 0), 0.05, o, k.mats.steel, false);
+      k.member(V(a, y0 + H, 0), V(b, y0 + H, 0), 0.05, o + 0.1, k.mats.steel, false);
+      k.member(V(a, y0, 0), V(a, y0 + H, 0), 0.035, o + 0.2);
+      const mid = i < P / 2;
+      k.member(mid ? V(a, y0 + H, 0) : V(b, y0 + H, 0), mid ? V(b, y0, 0) : V(a, y0, 0), 0.03, o + 0.3, k.mats.accent);
+    }
+    k.member(V(-x0, y0, 0), V(-x0, y0 + H, 0), 0.035, 1.4 + P * 0.28);
+    k.floor(14, 14);
+    return { cam: V(5.5, 4.2, 8.5), look: V(0, 1.8, 0), base: -0.25 };
+  },
+
+  // Ribbed polycarbonate dome with a crown lantern (gallery).
+  ribdome(k) {
+    const R = 2;
+    const ribs = 12;
+    const top = 0.18;
+    const pt = (th, ph) => V(R * Math.sin(ph) * Math.cos(th), R * Math.cos(ph), R * Math.sin(ph) * Math.sin(th));
+    k.curve(Array.from({ length: 49 }, (_, j) => pt((j / 48) * Math.PI * 2, Math.PI / 2)), 0.06, 0, k.mats.accent, true);
+    for (let i = 0; i < ribs; i++) {
+      const th = (i / ribs) * Math.PI * 2;
+      k.curve(Array.from({ length: 17 }, (_, j) => pt(th, Math.PI / 2 - (Math.PI / 2 - top) * (j / 16))), 0.035, 1 + i * 0.12);
+    }
+    [0.35, 0.65].forEach((f, j) => {
+      const ph = Math.PI / 2 - (Math.PI / 2 - top) * f;
+      k.curve(Array.from({ length: 49 }, (_, q) => pt((q / 48) * Math.PI * 2, ph)), 0.025, 3 + j * 0.4, k.mats.steel, true);
+    });
+    const shell = new THREE.SphereGeometry(R * 0.99, 40, 20, 0, Math.PI * 2, top, Math.PI / 2 - top);
+    k.sheet(shell, 4.4);
+    k.member(V(0, R * Math.cos(top), 0), V(0, R * Math.cos(top) + 0.35, 0), 0.12, 5, k.mats.accent);
+    k.floor(10, 10);
+    return { cam: V(4.6, 3.6, 6), look: V(0, 0.9, 0), base: 0 };
+  },
+
   // Site survey (contact): the plot is staked out, the tripod and instrument go up, a sight line runs to the
   // levelling staff, and a location pin drops onto the plot.
   survey(k) {
@@ -542,6 +592,17 @@ const MODELS = {
 /* ------------------------------------------------------------------ */
 /* Public API                                                          */
 /* ------------------------------------------------------------------ */
+// Builds a model into its own scene, for renderers other than the shared canvas (section openers, cine.js).
+export function buildModel(model, { dark = false, accent = '#E8590C' } = {}) {
+  const make = MODELS[model];
+  if (!make) return null;
+  const scene = new THREE.Scene();
+  const k = kit(scene, { dark, accent });
+  const cfg = make(k);
+  scene.children.filter((o) => o.isGridHelper).forEach((gr) => { scene.remove(gr); k.root.add(gr); });
+  return { scene, k, cfg };
+}
+
 // driver 'time': assembles over ~3 s once visible. driver 'scroll': build follows scroll position.
 export function mountView(el, { model, dark = false, accent = '#E8590C', driver = 'time' } = {}) {
   const make = MODELS[model];

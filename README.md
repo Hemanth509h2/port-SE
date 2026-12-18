@@ -8,6 +8,10 @@ This is the 3D version of the site. It reads the **same content** from the same 
     of the session) a steel walkway assembles itself, the camera
     flies down it and an iris opens onto the page, then the hero dome builds. Skip button / Esc / Enter skip it;
     reduced-motion users and links to an anchor (#contact) skip it; `?intro=1` forces it on any page
+  - Section openers (cine.js): every section except the hero opens like the intro, driven by scroll — a full-screen
+    drawing sheet pins in place with the section title, a counter and its structure, which assembles in 3D as you
+    scroll; the camera flies in and an iris opens onto the content. One WebGL renderer serves them all. Links to
+    an anchor (#contact) land on the content, past its opener
   - Every section sits in 3D space: it comes up from depth tilted back as you scroll to it, lies flat while you
     read it, then tips away. Every section also has its own 3D model: contact (a site survey with a location pin),
     footer (a skyline of the structures we build), text + image / rich text (a steel space frame)
