@@ -34,8 +34,8 @@ export const TEMPLATES = {
   }),
   projects: () => ({
     label: 'Projects', title: 'Selected work.', text: '', cta: link('', ''),
-    items: [1, 2].map(() => ({
-      id: uid('p'), image: pic(), fig: '', status: 'COMPLETED', category: 'CATEGORY · CITY', title: 'Project title.', text: 'Project description.',
+    items: [1, 2].map((n) => ({
+      id: uid('p'), image: pic(), fig: `FIG. 0${n}`, status: 'COMPLETED', category: 'CATEGORY · CITY', title: 'Project title.', text: 'Project description.',
       meta: [{ id: uid('m'), k: 'TYPE', v: 'Value' }, { id: uid('m'), k: 'AREA', v: 'Value' }, { id: uid('m'), k: 'YEAR', v: '2026' }],
     })),
   }),
@@ -74,6 +74,6 @@ export function makeSection(type) {
 }
 
 export const FONTS = [
-  'Barlow', 'Source Sans 3', 'IBM Plex Sans', 'Noto Sans', 'Inter', 'Inter Tight', 'Manrope', 'Plus Jakarta Sans', 'DM Sans', 'Poppins', 'Montserrat', 'Outfit', 'Sora',
+  'Inter', 'Inter Tight', 'Manrope', 'Plus Jakarta Sans', 'DM Sans', 'Poppins', 'Montserrat', 'Outfit', 'Sora',
   'Space Grotesk', 'Archivo', 'Work Sans', 'Roboto', 'Lato', 'Open Sans', 'Playfair Display', 'Merriweather', 'Lora',
 ];

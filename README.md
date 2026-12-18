@@ -1,4 +1,19 @@
-# Sharma Engineering — website + visual editor
+# Sharma Engineering — 3D website + visual editor
+
+This is the 3D version of the site. It reads the **same content** from the same backend and database, and the
+**admin portal (`/admin`) is unchanged** — anything saved there appears on the 3D site.
+
+- Public pages (`/`, `/projects`, any `/<slug>`) render with `frontend/components/s3/` (Site3D.jsx, scenes.js, s3.css).
+  - Hero / page header: a three.js ribbed polycarbonate dome that assembles itself, follows the pointer and tilts with scroll
+  - Numbers band: a steel truss that builds panel by panel as you scroll
+  - Every main section has its own structure that assembles when it scrolls into view (views.js, one shared canvas):
+    curved entrance canopy (About), pyramid skylight (Why us), covered walkway (Services), octagonal skylight
+    (Applications), cantilever car porch (Projects), a steel shed built step by step with scroll (Process),
+    geodesic dome line-work (call-to-action band)
+  - Gallery: photos hung on counter-rotating 3D rings (drag to turn, click to open, arrow keys in the lightbox)
+  - Cards tilt toward the pointer; project photos and images rotate into place with scroll
+  - Colours and fonts still come from the editor's 🎨 Theme; reduced-motion users get a still version
+- `/admin` still uses `components/site/SiteRenderer.jsx`, so the editor preview shows the original layout.
 
 ```
 backend/    Express API + PostgreSQL (Neon) — content, images, enquiries, admin login

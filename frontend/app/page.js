@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import SiteRenderer from '@/components/site/SiteRenderer';
+import Site3D from '@/components/s3/Site3D';
 import { loadPage, pageMetadata } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
@@ -11,5 +11,5 @@ export async function generateMetadata() {
 export default async function Home() {
   const data = await loadPage('home');
   if (!data) notFound();
-  return <SiteRenderer global={data.global} page={data.page} />;
+  return <Site3D global={data.global} page={data.page} />;
 }

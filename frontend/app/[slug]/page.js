@@ -1,21 +1,17 @@
 import { notFound } from 'next/navigation';
-import SiteRenderer from '@/components/site/SiteRenderer';
+import Site3D from '@/components/s3/Site3D';
 import { loadPage, pageMetadata } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
-// Page slugs never contain a dot; this keeps requests like /favicon.ico from hitting the backend.
-const isPageSlug = (slug) => !slug.includes('.');
-
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  return isPageSlug(slug) ? pageMetadata(await loadPage(slug)) : {};
+  return pageMetadata(await loadPage(slug));
 }
 
 export default async function Page({ params }) {
   const { slug } = await params;
-  if (!isPageSlug(slug)) notFound();
   const data = await loadPage(slug);
   if (!data) notFound();
-  return <SiteRenderer global={data.global} page={data.page} />;
+  return <Site3D global={data.global} page={data.page} />;
 }
