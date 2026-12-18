@@ -6,7 +6,8 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => 1 - Math.pow(1 - clamp(t), 3);
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-function stage(el, { fov = 35, onFrame }) {
+// `held`: build and compile now, but draw nothing until release() (used behind the entry animation).
+function stage(el, { fov = 35, onFrame, held = false }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -31,9 +32,10 @@ function stage(el, { fov = 35, onFrame }) {
   let raf = 0;
   const clock = new THREE.Clock();
   const still = reducedMotion();
+  let hold = held;
   const loop = () => {
     raf = 0;
-    if (!visible || document.hidden) return;
+    if (hold || !visible || document.hidden) return;
     onFrame(clock.getElapsedTime(), still);
     renderer.render(scene, camera);
     if (!still) raf = requestAnimationFrame(loop);
@@ -45,6 +47,9 @@ function stage(el, { fov = 35, onFrame }) {
 
   return {
     scene, camera, renderer, kick,
+    // compile shaders while held, so starting later doesn't stall a frame
+    prime() { if (hold) renderer.compile(scene, camera); },
+    release() { if (!hold) return; hold = false; clock.start(); kick(); },
     dispose() {
       cancelAnimationFrame(raf);
       io.disconnect();
@@ -71,7 +76,7 @@ function scrollProgress(el) {
 /* Ribbed polycarbonate dome. Ribs grow from the base ring, the rings  */
 /* follow, then the sheets fade in. Scroll tilts the camera upward.    */
 /* ------------------------------------------------------------------ */
-export function mountDome(el, { accent = '#E8590C', steel = '#c9ccd1' } = {}) {
+export function mountDome(el, { accent = '#E8590C', steel = '#c9ccd1', held = false } = {}) {
   const RIBS = 16;
   const R = 3;
   const RISE = 0.92; // fraction of a hemisphere (slightly flattened dome)
@@ -79,6 +84,7 @@ export function mountDome(el, { accent = '#E8590C', steel = '#c9ccd1' } = {}) {
   const root = new THREE.Group();
 
   const st = stage(el, {
+    held,
     onFrame(t, still) {
       const a = still ? 10 : t; // reduced motion: show the finished dome
       // Assembly timeline (seconds)
@@ -193,19 +199,20 @@ export function mountDome(el, { accent = '#E8590C', steel = '#c9ccd1' } = {}) {
   const onScroll = () => st.kick();
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('scroll', onScroll, { passive: true });
+  st.prime();
   st.kick();
-  return () => {
+  return Object.assign(() => {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('scroll', onScroll);
     st.dispose();
-  };
+  }, { release: st.release });
 }
 
 /* ------------------------------------------------------------------ */
 /* Pratt truss. Members drop into place one panel at a time as the     */
 /* section scrolls through; the camera dollies along its length.       */
 /* ------------------------------------------------------------------ */
-export function mountTruss(el, { accent = '#E8590C', steel = '#c3c7cc' } = {}) {
+export function mountTruss(el, { accent = '#E8590C', steel = '#c3c7cc', held = false } = {}) {
   const PANELS = 14;
   const L = 1.4; // panel length
   const H = 1.4; // depth
@@ -215,6 +222,7 @@ export function mountTruss(el, { accent = '#E8590C', steel = '#c3c7cc' } = {}) {
   const root = new THREE.Group();
 
   const st = stage(el, {
+    held,
     fov: 30,
     onFrame(t, still) {
       const sp = still ? 0.6 : scrollProgress(el);
@@ -273,9 +281,10 @@ export function mountTruss(el, { accent = '#E8590C', steel = '#c3c7cc' } = {}) {
 
   const onScroll = () => st.kick();
   window.addEventListener('scroll', onScroll, { passive: true });
+  st.prime();
   st.kick();
-  return () => {
+  return Object.assign(() => {
     window.removeEventListener('scroll', onScroll);
     st.dispose();
-  };
+  }, { release: st.release });
 }

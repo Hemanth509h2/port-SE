@@ -4,6 +4,18 @@ This is the 3D version of the site. It reads the **same content** from the same 
 **admin portal (`/admin`) is unchanged** — anything saved there appears on the 3D site.
 
 - Public pages (`/`, `/projects`, any `/<slug>`) render with `frontend/components/s3/` (Site3D.jsx, scenes.js, s3.css).
+  - Entry animation (intro.js): every time the home page opens (and on other pages when they are the first page
+    of the session) a steel walkway assembles itself, the camera
+    flies down it and an iris opens onto the page, then the hero dome builds. Skip button / Esc / Enter skip it;
+    reduced-motion users and links to an anchor (#contact) skip it; `?intro=1` forces it on any page
+  - Every section sits in 3D space: it comes up from depth tilted back as you scroll to it, lies flat while you
+    read it, then tips away. Every section also has its own 3D model: contact (a site survey with a location pin),
+    footer (a skyline of the structures we build), text + image / rich text (a steel space frame)
+  - Page transitions: links to another page drop a dark curtain, and the next page opens with a quick iris
+    (clicking Home inside the site uses the curtain; opening or refreshing `/` plays the full intro)
+  - Every section has an entrance as it scrolls in: an orange line sweeps its top edge and its sheet number
+    appears; labels type out, headings unveil, photos wipe in, cards flip up in 3D, stats flip like a split-flap
+    board, lists slide in, the gallery rings swing up, the contact form folds open, the footer name draws across
   - Hero / page header: a three.js ribbed polycarbonate dome that assembles itself, follows the pointer and tilts with scroll
   - Numbers band: a steel truss that builds panel by panel as you scroll
   - Every main section has its own structure that assembles when it scrolls into view (views.js, one shared canvas):

@@ -444,6 +444,99 @@ const MODELS = {
     k.lines(ring, 0.6, steelLine);
     return { cam: V(0, 3.2, 10), look: V(0, 0.9, 0), base: 0, spin: 0.12 };
   },
+
+  // Site survey (contact): the plot is staked out, the tripod and instrument go up, a sight line runs to the
+  // levelling staff, and a location pin drops onto the plot.
+  survey(k) {
+    const W = 5;
+    const D = 3.4;
+    const corners = [V(-W / 2, 0, -D / 2), V(W / 2, 0, -D / 2), V(W / 2, 0, D / 2), V(-W / 2, 0, D / 2)];
+    const plot = new THREE.BufferGeometry().setFromPoints(corners.flatMap((c, i) => [c.clone().setY(0.01), corners[(i + 1) % 4].clone().setY(0.01)]));
+    k.lines(plot, 0);
+    corners.forEach((c, i) => {
+      k.member(c, c.clone().setY(0.45), 0.035, 0.6 + i * 0.2, k.mats.steel, false);
+      k.block(0.09, 0.09, 0.09, c.clone().setY(0.5), 1 + i * 0.2, k.mats.accent);
+    });
+    const diag = new THREE.BufferGeometry().setFromPoints([corners[0], corners[2], corners[1], corners[3]].map((c) => c.clone().setY(0.01)));
+    k.lines(diag, 1.8, new THREE.LineBasicMaterial({ color: '#888888', transparent: true, opacity: 0.5 }));
+    // tripod + instrument
+    const head = V(-1.4, 1.45, 0.4);
+    [0, 2.1, 4.2].forEach((a, i) => k.member(V(head.x + 0.55 * Math.cos(a), 0, head.z + 0.55 * Math.sin(a)), head, 0.025, 2.4 + i * 0.15, k.mats.steel, false));
+    k.block(0.3, 0.2, 0.3, head.clone().add(V(0, 0.12, 0)), 3, k.mats.concrete);
+    k.member(head.clone().add(V(-0.2, 0.3, 0)), head.clone().add(V(0.3, 0.32, 0)), 0.06, 3.4, k.mats.accent);
+    // levelling staff on the far corner, and the sight line to it
+    const staff = V(W / 2 - 0.3, 0, -D / 2 + 0.3);
+    k.member(staff, staff.clone().setY(2), 0.04, 4, k.mats.steel, false);
+    [0.4, 0.8, 1.2, 1.6].forEach((y, i) => k.block(0.1, 0.12, 0.1, staff.clone().setY(y), 4.2 + i * 0.1, k.mats.accent));
+    k.lines(new THREE.BufferGeometry().setFromPoints([head.clone().add(V(0.3, 0.32, 0)), staff.clone().setY(1.77)]), 4.8);
+    // location pin dropping onto the middle of the plot
+    const pin = new THREE.Group();
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), k.mats.accent);
+    ball.position.y = 1.25;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 20), k.mats.accent);
+    tip.rotation.x = Math.PI;
+    tip.position.y = 0.78;
+    const hole = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), k.mats.steel);
+    hole.position.set(0, 1.3, 0.24);
+    pin.add(ball, tip, hole);
+    pin.position.set(0.6, 0, 0.2);
+    const pinRoot = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: 1 }));
+    pinRoot.add(pin);
+    k.sheet(pinRoot.geometry, 5.4, pinRoot.material, (m) => m.add(pin));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 32), k.mats.accent);
+    k.sheet(ring.geometry, 5.8, new THREE.MeshBasicMaterial({ color: k.mats.accent.color, transparent: true, opacity: 0.6, side: THREE.DoubleSide }), (m) => { m.rotation.x = -Math.PI / 2; m.position.set(0.6, 0.02, 0.2); });
+    k.floor(12, 12);
+    return { cam: V(6.4, 5, 7.4), look: V(0, 0.7, 0), base: -0.3 };
+  },
+
+  // Skyline of the structures we build, in line-work (footer, dark).
+  skyline(k) {
+    const white = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.38 });
+    const put = (geo, x, order, mat = white, y = 0) => { const o = k.lines(geo, order, mat); o.position.set(x, y, 0); return o; };
+    put(new THREE.WireframeGeometry(new THREE.SphereGeometry(1.1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2)), -5, 0);
+    put(new THREE.WireframeGeometry(vaultSheet(0.9, 2.2, -Math.PI / 2, Math.PI / 2, 0)), -2.5, 0.8);
+    put(new THREE.EdgesGeometry(new THREE.ConeGeometry(0.95, 1.4, 4)), 0, 1.6, k.mats.line, 0.7);
+    const gable = new THREE.Shape([[-1.1, 0], [1.1, 0], [1.1, 0.9], [0, 1.4], [-1.1, 0.9]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const shed = new THREE.ExtrudeGeometry(gable, { depth: 2.4, bevelEnabled: false, steps: 4 });
+    shed.translate(0, 0, -1.2);
+    put(new THREE.WireframeGeometry(shed), 2.6, 2.4);
+    put(new THREE.EdgesGeometry(new THREE.CylinderGeometry(0.45, 0.95, 0.8, 8)), 5.1, 3.2, k.mats.line, 0.4);
+    k.lines(new THREE.BufferGeometry().setFromPoints([V(-7, 0, 0), V(7, 0, 0)]), 0, white);
+    return { cam: V(0, 2.4, 10.5), look: V(0, 0.55, 0), base: 0 };
+  },
+
+  // Double-layer space frame (text sections): bottom grid, top grid offset by half a bay, diagonals, glazing.
+  spaceframe(k) {
+    const nx = 5;
+    const nz = 4;
+    const s = 1;
+    const h = 0.8;
+    const bx = (i) => (i - (nx - 1) / 2) * s;
+    const bz = (j) => (j - (nz - 1) / 2) * s;
+    const bottom = (i, j) => V(bx(i), 0.6, bz(j));
+    const top = (i, j) => V(bx(i) + s / 2, 0.6 + h, bz(j) + s / 2);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const o = (i + j) * 0.12;
+      if (i < nx - 1) k.member(bottom(i, j), bottom(i + 1, j), 0.025, o, k.mats.steel, false);
+      if (j < nz - 1) k.member(bottom(i, j), bottom(i, j + 1), 0.025, o, k.mats.steel, false);
+    }
+    for (let i = 0; i < nx - 1; i++) for (let j = 0; j < nz - 1; j++) {
+      const o = 1.4 + (i + j) * 0.12;
+      const t = top(i, j);
+      [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].forEach(([a, b]) => k.member(bottom(a, b), t, 0.018, o));
+      if (i < nx - 2) k.member(t, top(i + 1, j), 0.025, o + 0.6, k.mats.accent, false);
+      if (j < nz - 2) k.member(t, top(i, j + 1), 0.025, o + 0.6, k.mats.accent, false);
+      k.block(0.07, 0.07, 0.07, t, o + 0.4, k.mats.accent);
+    }
+    // columns at the four corners
+    [[0, 0], [nx - 1, 0], [0, nz - 1], [nx - 1, nz - 1]].forEach(([i, j], c) => {
+      k.block(0.3, 0.12, 0.3, V(bx(i), 0.06, bz(j)), c * 0.1, k.mats.concrete);
+      k.member(V(bx(i), 0.12, bz(j)), bottom(i, j), 0.05, 0.2 + c * 0.1, k.mats.steel, false);
+    });
+    k.sheet(new THREE.PlaneGeometry((nx - 2) * s + 0.2, (nz - 2) * s + 0.2), 4.2, k.mats.sheet, (m) => { m.rotation.x = -Math.PI / 2; m.position.set(0, 0.62 + h, 0); });
+    k.floor(10, 10);
+    return { cam: V(5.4, 4.6, 6.4), look: V(0, 0.8, 0), base: 0.4 };
+  },
 };
 
 /* ------------------------------------------------------------------ */

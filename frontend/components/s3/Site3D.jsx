@@ -15,6 +15,12 @@ const PAD = { compact: '64px', normal: undefined, large: '170px' };
 /* ---------------------------------------------------------------- */
 function Scene({ kind, opts, className }) {
   const ref = useRef(null);
+  // Built (and its shaders compiled) straight away, but held still behind the entry animation and
+  // released as it opens, so the dome assembles in view without a stall at the hand-off.
+  const entered = useContext(EntryCtx);
+  const enteredRef = useRef(entered);
+  enteredRef.current = entered;
+  const handle = useRef(null);
   useEffect(() => {
     let off = () => {};
     let dead = false;
@@ -26,16 +32,20 @@ function Scene({ kind, opts, className }) {
     } catch { return; }
     import('./scenes').then((m) => {
       if (dead) return;
-      off = kind === 'truss' ? m.mountTruss(el, opts) : m.mountDome(el, opts);
+      const o = { ...opts, held: !enteredRef.current };
+      off = kind === 'truss' ? m.mountTruss(el, o) : m.mountDome(el, o);
+      handle.current = off;
     });
-    return () => { dead = true; off(); };
+    return () => { dead = true; handle.current = null; off(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
+  useEffect(() => { if (entered) handle.current?.release?.(); }, [entered]);
   return <div ref={ref} className={cx('x-scene', className)} aria-hidden="true" />;
 }
 
 /* Section model drawn through the shared canvas (views.js) */
 const AccentCtx = createContext('#E8590C');
+const EntryCtx = createContext(true);
 function View3D({ model, dark, driver, className }) {
   const ref = useRef(null);
   const accent = useContext(AccentCtx);
@@ -174,7 +184,7 @@ function Intro({ s, p }) {
           <View3D model="canopy" className="x-intro-model" />
         </div>
         <figure className="x-intro-fig x-sp">
-          <div className="x-intro-img"><Pic p={`${p}.image`} v={s.image} className="x-cover" /></div>
+          <div className="x-intro-img x-io x-wipe"><Pic p={`${p}.image`} v={s.image} className="x-cover" /></div>
           <T as="figcaption" p={`${p}.caption`} v={s.caption} />
         </figure>
       </div>
@@ -210,7 +220,7 @@ function Services({ s, p }) {
         <div className="x-services">
           {(s.items || []).map((it, i) => (
             <Tilt as="article" key={it.id || i} className="x-svc x-rv" style={{ '--d': `${(i % 3) * 80}ms` }} max={5}>
-              <div className="x-svc-img">
+              <div className="x-svc-img x-io x-wipe">
                 <Pic p={`${p}.items.${i}.image`} v={it.image} className="x-cover" />
                 <span className="x-svc-n">{pad2(i + 1)}/{pad2(n)}</span>
               </div>
@@ -237,7 +247,7 @@ function Applications({ s, p }) {
       <div className="x-wrap">
         <Head s={s} p={p} model="octagon" />
         <div className="x-apps">
-          <ol className="x-apps-list">
+          <ol className="x-apps-list x-io">
             {items.map((it, i) => (
               <li key={it.id || i} className={cx('x-app', i === at && 'on')}>
                 <button type="button" onMouseEnter={() => setCur(i)} onFocus={() => setCur(i)} onClick={() => setCur(i)}>
@@ -248,7 +258,7 @@ function Applications({ s, p }) {
               </li>
             ))}
           </ol>
-          <div className="x-apps-stage">
+          <div className="x-apps-stage x-io x-wipe">
             {items[at] && (
               <div key={at} className="x-apps-card">
                 <Pic p={`${p}.items.${at}.image`} v={items[at].image} className="x-cover" />
@@ -321,7 +331,7 @@ function Projects({ s, p }) {
           <div className="x-projgrid">
             {s.items.map((it, i) => (
               <Tilt as="article" key={it.id || i} className="x-pcard x-rv" style={{ '--d': `${(i % 3) * 80}ms` }} max={5}>
-                <figure className="x-pcard-img">
+                <figure className="x-pcard-img x-io x-wipe">
                   <Pic p={`${p}.items.${i}.image`} v={it.image} className="x-cover" />
                   <T as="figcaption" p={`${p}.items.${i}.fig`} v={it.fig} />
                 </figure>
@@ -350,7 +360,7 @@ function Projects({ s, p }) {
           {(s.items || []).map((it, i) => (
             <article key={it.id || i} className={cx('x-proj', i % 2 && 'flip')}>
               <figure className="x-proj-img x-sp">
-                <div className="x-proj-frame"><Pic p={`${p}.items.${i}.image`} v={it.image} className="x-cover" /></div>
+                <div className="x-proj-frame x-io x-wipe"><Pic p={`${p}.items.${i}.image`} v={it.image} className="x-cover" /></div>
                 <T as="figcaption" p={`${p}.items.${i}.fig`} v={it.fig} />
               </figure>
               <div className="x-proj-body x-rv">
@@ -466,7 +476,7 @@ function Gallery({ s, p }) {
       <div className="x-wrap">
         <Head s={s} p={p} n={items.length} />
       </div>
-      <div className={cx('x-ring-stage', rows.length > 1 && 'two')} ref={ref}>
+      <div className={cx('x-ring-stage x-io', rows.length > 1 && 'two')} ref={ref}>
         {rows.map((row, r) => {
           const W = rows.length > 1 ? 240 : 320;
           const radius = Math.max(320, (row.length * (W + 18)) / (2 * Math.PI));
@@ -556,7 +566,7 @@ function ContactForm({ s }) {
     );
   }
   return (
-    <form className="x-form" onSubmit={submit}>
+    <form className="x-form x-io" onSubmit={submit}>
       <div className="x-form-head">
         <h3 dangerouslySetInnerHTML={{ __html: s.formTitle || '' }} />
         <span>Form · enquiry</span>
@@ -599,6 +609,7 @@ function Contact({ s, p, global }) {
               </div>
             ))}
           </dl>
+          <View3D model="survey" className="x-contact-model" />
         </div>
         <ContactForm s={s} />
       </div>
@@ -621,7 +632,7 @@ function PageHeader({ s, p, global }) {
             <Scene kind="dome" opts={{ accent: global.theme?.primary || '#E8590C' }} />
           </div>
         </div>
-        <div className="x-ph-img x-sp"><Pic p={`${p}.image`} v={s.image} className="x-cover" eager /></div>
+        <div className="x-ph-img x-sp x-io x-wipe"><Pic p={`${p}.image`} v={s.image} className="x-cover" eager /></div>
       </div>
     </Sec>
   );
@@ -636,8 +647,9 @@ function TextImage({ s, p }) {
           <T as="h2" className="x-h2" p={`${p}.title`} v={s.title} />
           <T as="div" className="x-rich" p={`${p}.text`} v={s.text} />
           <div className="x-btns"><L p={`${p}.cta`} v={s.cta} className="x-btn x-btn-dark" /></div>
+          <View3D model="spaceframe" className="x-ti-model" />
         </div>
-        <div className="x-ti-img x-sp"><div className="x-proj-frame"><Pic p={`${p}.image`} v={s.image} className="x-cover" /></div></div>
+        <div className="x-ti-img x-sp"><div className="x-proj-frame x-io x-wipe"><Pic p={`${p}.image`} v={s.image} className="x-cover" /></div></div>
       </div>
     </Sec>
   );
@@ -647,6 +659,7 @@ function RichText({ s, p }) {
   return (
     <Sec s={s} p={p}>
       <div className="x-wrap x-narrow x-rv">
+        <View3D model="spaceframe" className="x-rt-model" />
         <T as="p" className="x-label" p={`${p}.label`} v={s.label} />
         <T as="h2" className="x-h2" p={`${p}.title`} v={s.title} />
         <T as="div" className="x-rich" p={`${p}.text`} v={s.text} />
@@ -707,8 +720,9 @@ function Footer({ g }) {
   return (
     <footer className="x-footer x-dark">
       <div className="x-wrap">
-        <div className="x-footer-big" aria-hidden="true" dangerouslySetInnerHTML={{ __html: g.brand || g.siteName || '' }} />
-        <div className="x-footer-grid">
+        <View3D model="skyline" dark className="x-footer-model" />
+        <div className="x-footer-big x-io" aria-hidden="true" dangerouslySetInnerHTML={{ __html: g.brand || g.siteName || '' }} />
+        <div className="x-footer-grid x-io">
           <div className="x-footer-about">
             <T as="p" v={f.about} />
             <T as="p" className="x-muted" v={f.cities} />
@@ -770,6 +784,173 @@ function FloatingCta({ g }) {
 }
 
 /* ---------------------------------------------------------------- */
+/* Entry animation (intro.js). Plays every time the home page opens, */
+/* and on other pages when they are the first page of the session.  */
+/* ?intro=1 forces it anywhere.                                      */
+/* ---------------------------------------------------------------- */
+const INTRO_KEY = 'se_intro';
+const NAV_KEY = 'se_nav';
+// Runs while the HTML is parsed, before first paint, and picks what the overlay does:
+//  - full intro: opening the home page (typed URL, refresh, bookmark), the first page of a session, or ?intro=1
+//  - curtain (a quick iris): arriving from a link on this site (Site3D sets NAV_KEY as it leaves)
+//  - nothing: reduced motion, links to an anchor (#contact), inner pages once the intro has been seen
+const INTRO_GATE = `(function(){var e=document.getElementById('x-entry');if(!e)return;var m='off';try{var ss=sessionStorage,nav=ss.getItem('${NAV_KEY}')==='1';ss.removeItem('${NAV_KEY}');var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(/[?&]intro=1/.test(location.search))m='full';else if(rm)m='off';else if(nav)m='curtain';else if(location.hash.length>1||(location.pathname!=='/'&&ss.getItem('${INTRO_KEY}')==='1'))m='off';else m='full'}catch(_){}if(m==='off')e.setAttribute('data-off','');else if(m==='curtain')e.setAttribute('data-curtain','')})()`;
+// Start fetching the 3D intro as soon as this module runs in the browser, not after hydration.
+const introChunk = typeof window !== 'undefined' ? import('./intro') : null;
+
+// Holds the "has the page been entered" state, so entering re-renders only what reads it (the hero
+// scenes), not the whole page while the iris is opening.
+function Entry({ g, children }) {
+  const [entered, setEntered] = useState(false);
+  return (
+    <EntryCtx.Provider value={entered}>
+      <Intro3D g={g} onEnter={() => setEntered(true)} />
+      {children}
+    </EntryCtx.Provider>
+  );
+}
+
+function Intro3D({ g, onEnter }) {
+  const ref = useRef(null);
+  const host = useRef(null);
+  const countRef = useRef(null);
+  const noteRef = useRef(null);
+  const barRef = useRef(null);
+  const exitRef = useRef(() => {});
+  const [phase, setPhase] = useState('wait'); // wait → play → exit → gone
+  const accent = g.theme?.primary || '#E8590C';
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || el.hasAttribute('data-off')) {
+      onEnter();
+      setPhase('gone');
+      return;
+    }
+    if (el.hasAttribute('data-curtain')) {
+      // Arrived from a link on this site: the curtain's iris runs in CSS from first paint (s3.css).
+      onEnter();
+      const t = setTimeout(() => setPhase('gone'), 1100);
+      return () => clearTimeout(t);
+    }
+    let dead = false;
+    let started = false;
+    let exiting = false;
+    let dispose = () => {};
+    let raf = 0;
+    const timers = [];
+    const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    html.style.overflow = 'hidden';
+    window.scrollTo(0, 0);
+
+    // Counter and bar are written straight to the DOM: no React render per frame.
+    const progress = (p) => {
+      if (countRef.current) countRef.current.textContent = String(p).padStart(3, '0');
+      if (noteRef.current) noteRef.current.textContent = p < 100 ? 'Fabricating structure' : 'Structure complete';
+      if (barRef.current) barRef.current.style.transform = `scaleX(${p / 100})`;
+    };
+
+    const exit = () => {
+      if (exiting || dead) return;
+      exiting = true;
+      try { sessionStorage.setItem(INTRO_KEY, '1'); } catch {}
+      html.style.overflow = prevOverflow;
+      setPhase('exit');
+      onEnter();
+      later(() => { cancelAnimationFrame(raf); dispose(); dispose = () => {}; setPhase('gone'); }, 1300); // after the iris and the hero's arrival (s3.css)
+    };
+    exitRef.current = exit;
+
+    // No WebGL (or three.js failed / too slow): a short 2D version, counter only
+    const flat = () => {
+      if (dead || started) return;
+      started = true;
+      setPhase('play');
+      const t0 = performance.now();
+      const tick = (now) => {
+        const k = Math.min(1, (now - t0) / 1400);
+        progress(Math.round(k * 100));
+        if (k < 1) raf = requestAnimationFrame(tick);
+        else later(exit, 250);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+
+    let gl = false;
+    try { const c = document.createElement('canvas'); gl = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch {}
+    if (!gl || !introChunk) flat();
+    else {
+      // If the 3D chunk hasn't arrived within 4s, show the 2D version instead of a frozen counter.
+      const slow = later(() => flat(), 4000);
+      introChunk.then(async (m) => {
+        if (dead || exiting || started) return;
+        started = true;
+        clearTimeout(slow);
+        const st = m.mountIntro(host.current, {
+          accent,
+          light: g.theme?.light || '#F5F2EC',
+          dark: g.theme?.dark || '#121417',
+          onProgress: progress,
+          onExit: exit, // fired from the animation's own clock, so a slow frame can't cut the run short
+        });
+        dispose = st.dispose;
+        await st.ready; // shaders compiled before the clock starts
+        if (dead || exiting) return;
+        setPhase('play');
+        st.play();
+        later(exit, (m.EXIT + 3) * 1000); // safety net if frames stop entirely (e.g. tab hidden)
+      }).catch(flat);
+    }
+    later(exit, 20000); // absolute failsafe
+
+    const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter') exit(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      dead = true;
+      timers.forEach(clearTimeout);
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKey);
+      html.style.overflow = prevOverflow;
+      dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (phase === 'gone') return null;
+  const brand = g.brand || g.siteName || '';
+  return (
+    <>
+      <div
+        ref={ref}
+        id="x-entry"
+        className={cx('x-entry', phase === 'play' && 'is-play', phase === 'exit' && 'is-exit')}
+        style={themeVars(g.theme)}
+        suppressHydrationWarning
+      >
+        <div ref={host} className="x-entry-gl" aria-hidden="true" />
+        <div className="x-entry-sheet" aria-hidden="true">
+          <span className="x-entry-c x-tl">{stripTags(g.siteName) || 'Site'} · DWG 000</span>
+          <span className="x-entry-c x-tr">Entry · walkway elevation · 1:50</span>
+          <div className="x-entry-ticks">{['A', 'B', 'C', 'D', 'E', 'F'].map((c) => <span key={c}>{c}</span>)}</div>
+        </div>
+        <div className="x-entry-block" aria-hidden="true">
+          <div className="x-entry-brand"><span dangerouslySetInnerHTML={{ __html: brand }} /></div>
+          <div className="x-entry-count">
+            <b ref={countRef}>000</b>
+            <span ref={noteRef}>Fabricating structure</span>
+          </div>
+          <div className="x-entry-bar"><i ref={barRef} /></div>
+        </div>
+        <button type="button" className="x-entry-skip" onClick={() => exitRef.current()}>Skip intro <span aria-hidden="true">→</span></button>
+      </div>
+      <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- */
 /* Page                                                              */
 /* ---------------------------------------------------------------- */
 export default function Site3D({ global: g, page }) {
@@ -781,11 +962,19 @@ export default function Site3D({ global: g, page }) {
     const el = root.current;
     if (!el) return;
     el.classList.add('x-js');
-    const rv = el.querySelectorAll('.x-rv');
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))), { rootMargin: '0px 0px -8% 0px' });
-    rv.forEach((n) => io.observe(n));
+    // .x-rv / .x-io elements get `in` as they scroll into view, sections get `in` as they arrive (s3.css
+    // keys every entrance animation off these).
+    const once = (margin) => {
+      const o = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), o.unobserve(e.target))), { rootMargin: margin });
+      return o;
+    };
+    const io = once('0px 0px -8% 0px');
+    el.querySelectorAll('.x-rv, .x-io').forEach((n) => io.observe(n));
+    const secIo = once('0px 0px -18% 0px');
+    el.querySelectorAll('.x-sec').forEach((n) => secIo.observe(n));
 
     const sp = [...el.querySelectorAll('.x-sp')];
+    const secs = [...el.querySelectorAll('main > .x-sec:not(.x-s-hero)')];
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -796,6 +985,15 @@ export default function Site3D({ global: g, page }) {
         const v = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
         n.style.setProperty('--p', v.toFixed(3));
       }
+      // Sections in 3D space: --in goes 1 → 0 as a section comes up from depth, --out 0 → 1 as it tips away.
+      for (const n of secs) {
+        const r = n.getBoundingClientRect();
+        if (r.bottom < -vh || r.top > vh * 2) continue;
+        const a = Math.min(1, Math.max(0, (r.top - vh * 0.22) / (vh * 0.62)));
+        const b = Math.min(1, Math.max(0, (vh * 0.3 - r.bottom) / (vh * 0.62)));
+        n.style.setProperty('--in', a.toFixed(3));
+        n.style.setProperty('--out', b.toFixed(3));
+      }
       const doc = document.documentElement;
       el.style.setProperty('--read', (window.scrollY / Math.max(1, doc.scrollHeight - vh)).toFixed(4));
     };
@@ -803,14 +1001,40 @@ export default function Site3D({ global: g, page }) {
     update();
     window.addEventListener('scroll', on, { passive: true });
     window.addEventListener('resize', on);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
+    return () => { io.disconnect(); secIo.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
   }, [page]);
+
+  // Page transitions: links to another page on this site drop a curtain first, then navigate; the next
+  // page opens with a quick iris (the overlay's curtain mode). Back/forward from the cache lifts it again.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let timer = 0;
+    const onClick = (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest?.('a[href]');
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || /^\/(admin|api)(\/|$)/.test(url.pathname)) return;
+      if (url.pathname === location.pathname && url.search === location.search) return; // same page: anchors scroll
+      e.preventDefault();
+      try { sessionStorage.setItem(NAV_KEY, '1'); } catch {}
+      el.classList.add('x-leaving');
+      clearTimeout(timer);
+      timer = setTimeout(() => { location.href = url.href; }, 450);
+    };
+    const onShow = (e) => { if (e.persisted) el.classList.remove('x-leaving'); };
+    document.addEventListener('click', onClick);
+    window.addEventListener('pageshow', onShow);
+    return () => { clearTimeout(timer); document.removeEventListener('click', onClick); window.removeEventListener('pageshow', onShow); };
+  }, []);
 
   return (
     <>
       <FontLink theme={g.theme} />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" precedence="default" />
       <AccentCtx.Provider value={g.theme?.primary || '#E8590C'}>
+      <Entry g={g}>
       <div ref={root} id="top" className="x-site" style={themeVars(g.theme)}>
         <div className="x-progress" aria-hidden="true" />
         <Header g={g} />
@@ -822,7 +1046,9 @@ export default function Site3D({ global: g, page }) {
         </main>
         <Footer g={g} />
         <FloatingCta g={g} />
+        <div className="x-leave" aria-hidden="true"><i /></div>
       </div>
+      </Entry>
       </AccentCtx.Provider>
     </>
   );

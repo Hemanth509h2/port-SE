@@ -422,3 +422,241 @@
 .x-pcard .x-meta > div { grid-template-columns: 84px 1fr; padding: 8px 0; font-size: 14.5px; border-bottom: 0; border-top: 1px solid var(--line); }
 @media (max-width: 1080px) { .x-projgrid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .x-projgrid { grid-template-columns: 1fr; } }
+
+/* ---------- entry animation (Intro3D + intro.js) ---------- */
+@property --x-iris { syntax: '<number>'; inherits: false; initial-value: 0; }
+.x-entry {
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  position: fixed; inset: 0; z-index: 200; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 40%, rgba(0,0,0,.55)),
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--dark);
+  color: #f2f0eb; font-family: var(--font-b);
+  /* failsafe: never trap the page if scripts never run */
+  animation: x-entry-off .4s 9s forwards;
+}
+.x-entry[data-off] { display: none; }
+@media (prefers-reduced-motion: reduce) { .x-entry { display: none; } }
+@keyframes x-entry-off { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+.x-entry-gl { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+.x-entry-gl canvas { display: block; width: 100% !important; height: 100% !important; }
+.x-entry.is-play .x-entry-gl, .x-entry.is-exit .x-entry-gl { opacity: 1; }
+
+.x-entry-sheet { position: absolute; inset: clamp(12px, 2vw, 24px); border: 1px solid rgba(255,255,255,.12); pointer-events: none; animation: x-entry-sheet .9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes x-entry-sheet { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.x-entry-c, .x-entry-count span, .x-entry-skip, .x-entry-ticks {
+  font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+}
+.x-entry-c { position: absolute; top: 14px; color: rgba(255,255,255,.5); animation: x-entry-in .7s .3s both; }
+.x-entry-c.x-tl { left: 16px; }
+.x-entry-c.x-tr { right: 16px; }
+.x-entry-ticks { position: absolute; left: 0; right: 0; top: -8px; display: flex; justify-content: space-around; color: rgba(255,255,255,.3); font-size: 10px; }
+.x-entry-ticks span { background: var(--dark); padding: 0 8px; }
+
+.x-entry-block {
+  position: absolute; left: clamp(28px, 4vw, 56px); right: clamp(28px, 4vw, 56px); bottom: clamp(30px, 4.5vw, 60px);
+  display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 18px 32px; pointer-events: none;
+}
+.x-entry-brand { overflow: hidden; font-family: var(--font-h); font-weight: 700; font-size: clamp(38px, 7.4vw, 112px); line-height: .95; letter-spacing: -0.045em; }
+.x-entry-brand > span { display: inline-block; animation: x-entry-rise 1s .15s cubic-bezier(.2,.8,.2,1) both; }
+.x-entry-brand .accent { color: var(--primary); }
+@keyframes x-entry-rise { from { transform: translateY(105%); } }
+@keyframes x-entry-in { from { opacity: 0; transform: translateY(10px); } }
+.x-entry-count { text-align: right; animation: x-entry-in .7s .45s both; }
+.x-entry-count b { display: block; font-family: var(--mono); font-weight: 500; font-size: clamp(34px, 5vw, 64px); line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
+.x-entry-count span { color: rgba(255,255,255,.55); }
+.x-entry-bar { grid-column: 1 / -1; height: 1px; background: rgba(255,255,255,.14); }
+.x-entry-bar i { display: block; height: 100%; background: var(--primary); transform-origin: 0 50%; transform: scaleX(0); transition: transform .12s linear; }
+
+.x-entry-skip {
+  position: absolute; right: clamp(28px, 4vw, 56px); top: clamp(46px, 6vw, 70px);
+  background: transparent; color: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.22); border-radius: 999px;
+  padding: 9px 16px; cursor: pointer; transition: color .2s, border-color .2s, background .2s; animation: x-entry-in .6s .8s both;
+}
+.x-entry-skip:hover { color: #fff; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, transparent); }
+.x-entry-skip:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+/* exit: overlay copy drops away, then an iris opens from the end of the walkway onto the page */
+.x-entry.is-exit { pointer-events: none; animation: x-iris .95s cubic-bezier(.7,0,.2,1) forwards; -webkit-mask: radial-gradient(circle at 50% 50%, transparent calc(var(--x-iris) * 1vmax), #000 calc(var(--x-iris) * 1vmax + 1.5px)); mask: radial-gradient(circle at 50% 50%, transparent calc(var(--x-iris) * 1vmax), #000 calc(var(--x-iris) * 1vmax + 1.5px)); }
+@keyframes x-iris { 0% { --x-iris: 0; } 85% { opacity: 1; } 100% { --x-iris: 80; opacity: 0; } }
+.x-entry.is-exit .x-entry-block, .x-entry.is-exit .x-entry-sheet, .x-entry.is-exit .x-entry-skip { transition: opacity .3s, transform .4s cubic-bezier(.7,0,.2,1); opacity: 0; transform: translateY(16px); }
+
+/* hold the hero's own entrance until the intro opens, then play it as the page arrives */
+.x-entry:not(.is-exit):not([data-off]) ~ .x-js .x-hero-copy > *,
+.x-entry:not(.is-exit):not([data-off]) ~ .x-js .x-callouts li,
+.x-entry:not(.is-exit):not([data-off]) ~ .x-js .x-hero-plate { animation-play-state: paused; }
+.x-entry.is-exit ~ .x-site main > :first-child { animation: x-arrive 1.1s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes x-arrive { from { transform: perspective(1400px) translateZ(-120px) rotateX(4deg); opacity: .4; } }
+
+@media (max-width: 720px) {
+  .x-entry-c.x-tr, .x-entry-ticks { display: none; }
+  .x-entry-block { grid-template-columns: 1fr; }
+  .x-entry-count { text-align: left; }
+  .x-entry-skip { top: auto; bottom: auto; top: 44px; }
+}
+
+/* ================================================================
+   Section entrances. Site3D adds `in` to .x-rv / .x-io elements as
+   they scroll into view and to each .x-sec as it arrives. Children
+   use animations with `backwards` fill, so once played they hand
+   back to their normal (hover/tilt) transforms.
+   ================================================================ */
+@keyframes x-mask { from { clip-path: inset(0 0 100% 0); transform: translateY(.45em); } to { clip-path: inset(-.3em -.3em -.3em -.3em); transform: none; } }
+@keyframes x-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -1em 0 0); } }
+@keyframes x-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes x-slide { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes x-pop { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+@keyframes x-card-in { from { opacity: 0; transform: perspective(1000px) translateY(80px) rotateX(34deg) scale(.94); } }
+@keyframes x-node { from { transform: rotate(45deg) scale(0); } 60% { transform: rotate(45deg) scale(1.5); background: var(--primary); border-color: var(--primary); } }
+@keyframes x-rule { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes x-scan { 0% { transform: scaleX(0); transform-origin: 0 50%; } 50% { transform: scaleX(1); transform-origin: 0 50%; } 50.01% { transform-origin: 100% 50%; } 100% { transform: scaleX(0); transform-origin: 100% 50%; } }
+
+/* stagger index for list-like groups */
+:is(.x-form, .x-btns, .x-footer-grid, .x-contact-list, .x-meta, .x-apps-list) > :nth-child(2) { --n: 1; }
+:is(.x-form, .x-btns, .x-footer-grid, .x-contact-list, .x-meta, .x-apps-list) > :nth-child(3) { --n: 2; }
+:is(.x-form, .x-btns, .x-footer-grid, .x-contact-list, .x-meta, .x-apps-list) > :nth-child(4) { --n: 3; }
+:is(.x-form, .x-btns, .x-footer-grid, .x-contact-list, .x-meta, .x-apps-list) > :nth-child(5) { --n: 4; }
+:is(.x-form, .x-btns, .x-footer-grid, .x-contact-list, .x-meta, .x-apps-list) > :nth-child(6) { --n: 5; }
+:is(.x-form, .x-btns, .x-footer-grid, .x-contact-list, .x-meta, .x-apps-list) > :nth-child(7) { --n: 6; }
+:is(.x-form, .x-btns, .x-footer-grid, .x-contact-list, .x-meta, .x-apps-list) > :nth-child(8) { --n: 7; }
+:is(.x-form, .x-btns, .x-footer-grid, .x-contact-list, .x-meta, .x-apps-list) > :nth-child(n+9) { --n: 8; }
+
+/* every section: a plotter line sweeps its top edge and its sheet number appears */
+.x-site main { counter-reset: x-sheet; }
+.x-sec:not(.x-s-hero):not(.x-s-pageHeader) { counter-increment: x-sheet; }
+.x-js .x-sec:not(.x-s-hero):not(.x-s-pageHeader)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--primary);
+  transform: scaleX(0); z-index: 2; pointer-events: none;
+}
+.x-js .x-sec.in:not(.x-s-hero):not(.x-s-pageHeader)::before { animation: x-scan 1.5s cubic-bezier(.7,0,.2,1) both; }
+.x-sec:not(.x-s-hero):not(.x-s-pageHeader)::after {
+  content: 'SHEET ' counter(x-sheet, decimal-leading-zero); position: absolute; top: 18px; right: clamp(20px, 4vw, 40px);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; opacity: 0; pointer-events: none;
+  transition: opacity .8s ease .5s, transform .8s cubic-bezier(.2,.7,.2,1) .5s; transform: translateY(-6px);
+}
+.x-sec.in:not(.x-s-hero):not(.x-s-pageHeader)::after { opacity: .38; transform: none; }
+
+/* section heads: the rule draws, the label types, the title unveils */
+.x-head-rule { position: relative; }
+.x-head-rule::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--primary); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+.x-js .x-head-rule.in::after { animation: x-rule 1.8s cubic-bezier(.7,0,.2,1) .1s both; }
+.x-js .x-rv.in .x-label { animation: x-type .8s steps(16) calc(var(--d, 0ms) + .15s) backwards; }
+.x-js .x-rv.in :is(.x-h2, .x-intro-lead, .x-proj-title),
+.x-js .x-cta-title.x-rv.in { animation: x-mask 1.1s cubic-bezier(.7,0,.2,1) calc(var(--d, 0ms) + .12s) backwards; }
+.x-js .x-rv.in :is(.x-lede, .x-intro-text, .x-proj-text, .x-rich) { animation: x-rise .9s cubic-bezier(.2,.7,.2,1) calc(var(--d, 0ms) + .35s) backwards; }
+.x-js .x-rv.in .x-btns > *, .x-js .x-btns.x-rv.in > * { animation: x-pop .7s cubic-bezier(.2,.7,.2,1) calc(var(--d, 0ms) + .45s + var(--n, 0) * 90ms) backwards; }
+
+/* photos: unveiled by a wipe, settling from a slight zoom */
+.x-js .x-wipe.x-io { clip-path: inset(100% 0 0 0 round var(--r)); transition: clip-path 1.25s cubic-bezier(.7,0,.2,1) var(--d, 0ms); }
+.x-js .x-wipe.x-io.in { clip-path: inset(0 0 0 0 round var(--r)); }
+.x-js .x-proj .x-wipe.x-io { clip-path: inset(0 100% 0 0 round var(--r)); }
+.x-js .x-proj.flip .x-wipe.x-io { clip-path: inset(0 0 0 100% round var(--r)); }
+.x-js .x-proj .x-wipe.x-io.in { clip-path: inset(0 0 0 0 round var(--r)); }
+.x-js .x-wipe.x-io img { scale: 1.22; transition: scale 1.8s cubic-bezier(.2,.7,.2,1) var(--d, 0ms); }
+.x-js .x-wipe.x-io.in img { scale: 1; }
+.x-js .x-svc .x-wipe.x-io, .x-js .x-pcard .x-wipe.x-io { transition-delay: calc(var(--d, 0ms) + .2s); }
+
+/* cards flip up in 3D (features, services, project cards) */
+.x-js .x-tilt.x-rv { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.x-js .x-tilt.x-rv.in { animation: x-card-in 1.1s cubic-bezier(.2,.7,.2,1) var(--d, 0ms) backwards; }
+.x-js .x-feature.x-rv.in .x-feature-n { animation: x-type .7s steps(6) calc(var(--d, 0ms) + .5s) backwards; }
+
+/* stats: split-flap */
+.x-js .x-stat.x-rv { transform: perspective(700px) rotateX(-80deg); transform-origin: 50% 0; }
+.x-js .x-stat.x-rv.in { transform: none; transition: opacity .6s ease var(--d, 0ms), transform 1s cubic-bezier(.2,1.2,.3,1) var(--d, 0ms); }
+
+/* applications: list slides in, the photo stage unveils */
+.x-js .x-apps-list.x-io:not(.in) > * { opacity: 0; }
+.x-js .x-apps-list.x-io.in > * { animation: x-slide .7s cubic-bezier(.2,.7,.2,1) calc(var(--n, 0) * 70ms) backwards; }
+
+/* project rows and facts */
+.x-js .x-rv.in .x-meta > * { animation: x-rise .6s cubic-bezier(.2,.7,.2,1) calc(var(--d, 0ms) + .45s + var(--n, 0) * 70ms) backwards; }
+.x-js .x-rv.in .x-proj-top > * { animation: x-pop .6s cubic-bezier(.2,.7,.2,1) calc(var(--d, 0ms) + .05s) backwards; }
+
+/* process: each node pops as its step arrives */
+.x-js .x-step.x-rv.in .x-step-node { animation: x-node .8s cubic-bezier(.3,1.4,.5,1) calc(var(--d, 0ms) + .15s) backwards; }
+
+/* gallery: the rings swing up into place */
+.x-js .x-ring-stage.x-io { opacity: 0; transform: perspective(1400px) translateY(70px) rotateX(38deg) scale(.82); transition: opacity 1s ease, transform 1.6s cubic-bezier(.2,.7,.2,1); }
+.x-js .x-ring-stage.x-io.in { opacity: 1; transform: none; }
+
+/* contact: details list in, the form folds open */
+.x-js .x-contact-list.x-rv.in > * { animation: x-slide .7s cubic-bezier(.2,.7,.2,1) calc(.2s + var(--n, 0) * 80ms) backwards; }
+.x-js .x-form.x-io { opacity: 0; transform: perspective(1400px) translateX(60px) rotateY(-24deg); transform-origin: 100% 50%; transition: opacity .9s ease, transform 1.3s cubic-bezier(.2,.7,.2,1); }
+.x-js .x-form.x-io.in { opacity: 1; transform: none; }
+.x-js .x-form.x-io.in > * { animation: x-rise .6s cubic-bezier(.2,.7,.2,1) calc(.35s + var(--n, 0) * 60ms) backwards; }
+
+/* footer: the outlined name draws across, columns rise */
+.x-js .x-footer-big.x-io { clip-path: inset(0 100% 0 0); transition: clip-path 1.8s cubic-bezier(.7,0,.2,1); }
+.x-js .x-footer-big.x-io.in { clip-path: inset(-10% -5% -10% 0); }
+.x-js .x-footer-grid.x-io:not(.in) > * { opacity: 0; }
+.x-js .x-footer-grid.x-io.in > * { animation: x-rise .8s cubic-bezier(.2,.7,.2,1) calc(.2s + var(--n, 0) * 90ms) backwards; }
+
+/* inner-page header: same entrance as the home hero (pure CSS, from first paint: no flash) */
+.x-ph-copy > * { animation: x-up .9s cubic-bezier(.2,.7,.2,1) backwards; }
+.x-ph-copy > :nth-child(2) { animation-delay: .08s; }
+.x-ph-copy > :nth-child(3) { animation-delay: .16s; }
+
+/* header drops in as the intro opens */
+.x-entry.is-exit ~ .x-site :is(.x-header, .x-announce) { animation: x-drop .8s cubic-bezier(.2,.7,.2,1) .2s backwards; }
+@keyframes x-drop { from { transform: translateY(-100%); opacity: 0; } }
+
+/* hold the page header's entrance behind a full intro too */
+.x-entry:not(.is-exit):not([data-off]):not([data-curtain]) ~ .x-site .x-ph-copy > * { animation-play-state: paused; }
+
+/* ---------- page transitions ---------- */
+/* leaving: a dark curtain rises over the page, then the browser navigates */
+.x-leave {
+  position: fixed; inset: 0; z-index: 210; pointer-events: none;
+  background:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--dark);
+  clip-path: inset(100% 0 0 0); transition: clip-path .45s cubic-bezier(.7,0,.2,1);
+}
+.x-leave i { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--primary); transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s cubic-bezier(.7,0,.2,1) .1s; }
+.x-leaving .x-leave { clip-path: inset(0 0 0 0); pointer-events: auto; }
+.x-leaving .x-leave i { transform: scaleX(1); }
+/* arriving: the overlay in curtain mode is just the dark sheet, opening with the iris straight away */
+.x-entry[data-curtain] { pointer-events: none; animation: x-iris .85s cubic-bezier(.7,0,.2,1) .08s forwards; -webkit-mask: radial-gradient(circle at 50% 50%, transparent calc(var(--x-iris) * 1vmax), #000 calc(var(--x-iris) * 1vmax + 1.5px)); mask: radial-gradient(circle at 50% 50%, transparent calc(var(--x-iris) * 1vmax), #000 calc(var(--x-iris) * 1vmax + 1.5px)); }
+.x-entry[data-curtain] > :not(.x-entry-gl) { display: none; }
+.x-entry[data-curtain] ~ .x-site main > :first-child { animation: x-arrive 1s cubic-bezier(.2,.7,.2,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .x-js .x-wipe.x-io, .x-js .x-footer-big.x-io { clip-path: none; }
+  .x-js .x-wipe.x-io img { scale: 1; }
+  .x-js .x-stat.x-rv, .x-js .x-ring-stage.x-io, .x-js .x-form.x-io { opacity: 1; transform: none; }
+  .x-js .x-apps-list.x-io > *, .x-js .x-footer-grid.x-io > * { opacity: 1; }
+  .x-leave { display: none; }
+}
+
+/* ================================================================
+   Sections in 3D space. Site3D sets --in (1 → 0 as a section comes
+   up from depth) and --out (0 → 1 as it tips away) on every section
+   except the hero. Content lies flat while it is being read.
+   ================================================================ */
+.x-site main { --depth: 1; }
+.x-js main > .x-sec:not(.x-s-hero) > :is(.x-wrap, .x-truss, .x-ring-stage) {
+  transform:
+    perspective(1500px)
+    translate3d(0, calc(var(--in, 0) * 60px * var(--depth)), calc((var(--in, 0) + var(--out, 0)) * -260px * var(--depth)))
+    rotateX(calc((var(--in, 0) * 14deg - var(--out, 0) * 10deg) * var(--depth)));
+  transform-origin: 50% 50%;
+  opacity: calc(1 - var(--out, 0) * .55);
+}
+/* the gallery stage keeps its own swing-in until it has arrived */
+.x-js main > .x-sec > .x-ring-stage.x-io:not(.in) { transform: perspective(1400px) translateY(70px) rotateX(38deg) scale(.82); }
+@media (max-width: 720px) { .x-site main { --depth: .5; } }
+
+/* new models */
+.x-contact-model { height: clamp(220px, 22vw, 300px); margin-top: 26px; }
+.x-footer-model { height: clamp(190px, 20vw, 290px); margin: -50px 0 0; }
+.x-ti-model { height: clamp(200px, 20vw, 270px); margin-top: 30px; border-top: 1px solid var(--line); }
+.x-rt-model { height: clamp(180px, 18vw, 240px); margin-bottom: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .x-js main > .x-sec:not(.x-s-hero) > :is(.x-wrap, .x-truss, .x-ring-stage) { transform: none; opacity: 1; }
+}
